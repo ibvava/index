@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Ryan's AAC">
+    <title>Ryan's Communication App</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 768px;
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 90vh;
+            max-height: 1024px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .header .context-badge {
+            background: rgba(255,255,255,0.2);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+
+        .screen {
+            display: none;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        .context-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            padding: 40px;
+            flex: 1;
+        }
+
+        .context-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 20px;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            border: 3px solid transparent;
+            min-height: 180px;
+        }
+
+        .context-card:active {
+            transform: scale(0.95);
+        }
+
+        .context-card .icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .context-card .label {
+            font-size: 18px;
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        .swipe-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 30px;
+            position: relative;
+        }
+
+        .swipe-instruction {
+            text-align: center;
+            color: #718096;
+            font-size: 18px;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+
+        .card-stack {
+            flex: 1;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: pan-y;
+        }
+
+        .message-card {
+            position: absolute;
+            width: 100%;
+            max-width: 600px;
+            background: white;
+            border: 4px solid #667eea;
+            border-radius: 24px;
+            padding: 60px 40px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+            transition: transform 0.3s ease, opacity 0.3s ease;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 350px;
+        }
+
+        .message-card .message-text {
+            font-size: 32px;
+            line-height: 1.5;
+            color: #2d3748;
+            text-align: center;
+            margin-bottom: 40px;
+            font-weight: 500;
+        }
+
+        .message-card .speak-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 20px 50px;
+            border-radius: 50px;
+            font-size: 24px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .message-card .speak-button:active {
+            transform: scale(0.95);
+        }
+
+        .card-indicator {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin: 30px 0;
+        }
+
+        .dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #cbd5e0;
+            transition: all 0.3s;
+        }
+
+        .dot.active {
+            background: #667eea;
+            width: 40px;
+            border-radius: 7px;
+        }
+
+        .card-counter {
+            text-align: center;
+            color: #718096;
+            font-size: 18px;
+            font-weight: 500;
+        }
+
+        .category-nav {
+            display: flex;
+            gap: 10px;
+            padding: 20px;
+            overflow-x: auto;
+            border-top: 1px solid #e2e8f0;
+            background: #f7fafc;
+        }
+
+        .category-btn {
+            background: white;
+            border: 2px solid #cbd5e0;
+            padding: 12px 24px;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s;
+        }
+
+        .category-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .category-btn:active {
+            transform: scale(0.95);
+        }
+
+        .bottom-nav {
+            display: flex;
+            border-top: 1px solid #e2e8f0;
+            background: white;
+        }
+
+        .nav-button {
+            flex: 1;
+            padding: 20px;
+            background: white;
+            border: none;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .nav-button:not(:last-child) {
+            border-right: 1px solid #e2e8f0;
+        }
+
+        .nav-button:active {
+            background: #f7fafc;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #48bb78;
+            color: white;
+            padding: 16px 32px;
+            border-radius: 50px;
+            font-size: 18px;
+            font-weight: 600;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+
+        @media (max-width: 600px) {
+            .context-grid {
+                padding: 20px;
+                gap: 15px;
+            }
+
+            .context-card {
+                padding: 20px;
+                min-height: 140px;
+            }
+
+            .context-card .icon {
+                font-size: 36px;
+            }
+
+            .context-card .label {
+                font-size: 16px;
+            }
+
+            .message-card .message-text {
+                font-size: 24px;
+            }
+
+            .message-card .speak-button {
+                font-size: 20px;
+                padding: 16px 40px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="header">
+            <h1>👋 Hi Ryan</h1>
+            <div class="context-badge" id="contextBadge">Choose Activity</div>
+        </div>
+
+        <!-- Home Screen -->
+        <div class="screen active" id="homeScreen">
+            <div class="context-grid">
+                <div class="context-card" onclick="app.loadContext('story')">
+                    <div class="icon">📚</div>
+                    <div class="label">Looking at story/pictures</div>
+                </div>
+                <div class="context-card" onclick="app.loadContext('conversation')">
+                    <div class="icon">💬</div>
+                    <div class="label">Having a conversation</div>
+                </div>
+                <div class="context-card" onclick="app.loadContext('math')">
+                    <div class="icon">🔢</div>
+                    <div class="label">Talking about math</div>
+                </div>
+                <div class="context-card" onclick="app.loadContext('gaming')">
+                    <div class="icon">🎮</div>
+                    <div class="label">Gaming/watching videos</div>
+                </div>
+                <div class="context-card" onclick="alert('Writing mode coming in Phase 3!')">
+                    <div class="icon">📝</div>
+                    <div class="label">I want to write/type</div>
+                </div>
+                <div class="context-card" onclick="alert('Settings coming soon!')">
+                    <div class="icon">⚙️</div>
+                    <div class="label">Settings</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card Swipe Screen -->
+        <div class="screen" id="swipeScreen">
+            <div class="swipe-container">
+                <div class="swipe-instruction">👈 Swipe to browse responses 👉</div>
+                
+                <div class="card-stack" id="cardStack">
+                    <div class="message-card" id="messageCard">
+                        <div class="message-text" id="messageText">Loading...</div>
+                        <button class="speak-button" onclick="app.speakMessage()">💬 TAP TO SPEAK</button>
+                    </div>
+                </div>
+
+                <div class="card-indicator" id="cardIndicator"></div>
+                <div class="card-counter" id="cardCounter">Card 1 of 7</div>
+            </div>
+
+            <div class="category-nav" id="categoryNav">
+                <button class="category-btn active" onclick="app.filterCategory('all')">📋 All</button>
+                <button class="category-btn" onclick="app.filterCategory('emotions')">😊 Emotions</button>
+                <button class="category-btn" onclick="app.filterCategory('motivations')">🎯 Motivations</button>
+                <button class="category-btn" onclick="app.filterCategory('social')">👥 Social</button>
+                <button class="category-btn" onclick="app.filterCategory('advice')">💭 Advice</button>
+            </div>
+
+            <div class="bottom-nav">
+                <button class="nav-button" onclick="app.showHome()">🏠 Home</button>
+                <button class="nav-button" onclick="alert('Type mode coming soon!')">✍️ Type</button>
+                <button class="nav-button" onclick="alert('Author mode coming in Phase 3!')">📖 Write</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast">Message spoken!</div>
+
+    <script>
+        // Main app object
+        const app = {
+            // Card data
+            cardData: {
+                story: {
+                    all: [
+                        { text: "The character is jealous of the other one.", category: "emotions" },
+                        { text: "They realised he's being mean and selfish.", category: "social" },
+                        { text: "He's totally lacking self-control.", category: "social" },
+                        { text: "He looks really surprised.", category: "emotions" },
+                        { text: "The big frog wants to be the boss.", category: "motivations" },
+                        { text: "Stop biting your friend. Use your kind words.", category: "advice" },
+                        { text: "He's in awe of someone.", category: "emotions" },
+                        { text: "The boy is looking for a playmate.", category: "motivations" },
+                        { text: "They need to learn cooperation.", category: "advice" },
+                        { text: "He thinks he's the boss of the animals.", category: "motivations" },
+                        { text: "She seems disappointed by the outcome.", category: "emotions" },
+                        { text: "He's only thinking of himself.", category: "social" },
+                        { text: "They should take turns.", category: "advice" },
+                        { text: "He feels left out of the group.", category: "emotions" }
+                    ],
+                    emotions: [
+                        { text: "He looks really surprised.", category: "emotions" },
+                        { text: "The character is jealous of the other one.", category: "emotions" },
+                        { text: "He's in awe of someone.", category: "emotions" },
+                        { text: "She seems disappointed by the outcome.", category: "emotions" },
+                        { text: "He feels left out of the group.", category: "emotions" },
+                        { text: "She looks proud of her accomplishment.", category: "emotions" },
+                        { text: "He's feeling angry and frustrated.", category: "emotions" }
+                    ],
+                    motivations: [
+                        { text: "The big frog wants to be the boss.", category: "motivations" },
+                        { text: "The boy is looking for a playmate.", category: "motivations" },
+                        { text: "He thinks he's the boss of the animals.", category: "motivations" },
+                        { text: "She wants to be left alone.", category: "motivations" },
+                        { text: "He's trying to protect his territory.", category: "motivations" },
+                        { text: "She's only thinking of herself.", category: "motivations" }
+                    ],
+                    social: [
+                        { text: "They realised he's being mean and selfish.", category: "social" },
+                        { text: "He's totally lacking self-control.", category: "social" },
+                        { text: "He's only thinking of himself.", category: "social" },
+                        { text: "They're having a conflict about sharing.", category: "social" },
+                        { text: "He's being a bully to the others.", category: "social" },
+                        { text: "The group dynamics are changing.", category: "social" }
+                    ],
+                    advice: [
+                        { text: "Stop biting your friend. Use your kind words.", category: "advice" },
+                        { text: "They need to learn cooperation.", category: "advice" },
+                        { text: "They should take turns.", category: "advice" },
+                        { text: "Everyone deserves respect.", category: "advice" },
+                        { text: "Try to understand their feelings.", category: "advice" },
+                        { text: "You need to share with others.", category: "advice" }
+                    ]
+                },
+                conversation: {
+                    all: [
+                        { text: "Yes, I'd like to join.", category: "all" },
+                        { text: "No thanks, maybe later.", category: "all" },
+                        { text: "What are you talking about?", category: "all" },
+                        { text: "That's really interesting.", category: "all" },
+                        { text: "I disagree with that point.", category: "all" },
+                        { text: "Can we talk about something else?", category: "all" },
+                        { text: "I need a break right now.", category: "all" }
+                    ]
+                },
+                math: {
+                    all: [
+                        { text: "That theorem is fascinating.", category: "all" },
+                        { text: "Let me calculate that.", category: "all" },
+                        { text: "The proof shows that...", category: "all" },
+                        { text: "I see a pattern here.", category: "all" },
+                        { text: "That's geometrically impossible.", category: "all" },
+                        { text: "The equation needs to balance.", category: "all" }
+                    ]
+                },
+                gaming: {
+                    all: [
+                        { text: "That was an amazing play!", category: "all" },
+                        { text: "I want to try that level.", category: "all" },
+                        { text: "This game is really challenging.", category: "all" },
+                        { text: "Can we watch something different?", category: "all" },
+                        { text: "I like how that works.", category: "all" }
+                    ]
+                }
+            },
+
+            // Current state
+            currentContext: 'story',
+            currentCategory: 'all',
+            currentCards: [],
+            currentCardIndex: 0,
+            
+            // Touch handling
+            touchStartX: 0,
+            touchStartY: 0,
+            touchEndX: 0,
+            touchEndY: 0,
+            isSwiping: false,
+
+            // Initialize
+            init() {
+                this.setupTouchHandlers();
+                // Preload speech synthesis
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.getVoices();
+                }
+            },
+
+            // Load context
+            loadContext(context) {
+                this.currentContext = context;
+                this.currentCategory = 'all';
+                this.currentCards = this.cardData[context].all || [];
+                this.currentCardIndex = 0;
+                
+                const contextNames = {
+                    story: '📚 Story Analysis',
+                    conversation: '💬 Conversation',
+                    math: '🔢 Math Discussion',
+                    gaming: '🎮 Gaming/Videos',
+                    writing: '📝 Writing'
+                };
+                
+                document.getElementById('contextBadge').textContent = contextNames[context];
+                this.showScreen('swipeScreen');
+                this.updateCard();
+                this.updateIndicators();
+            },
+
+            // Filter by category
+            filterCategory(category) {
+                this.currentCategory = category;
+                
+                if (category === 'all') {
+                    this.currentCards = this.cardData[this.currentContext].all || [];
+                } else {
+                    this.currentCards = this.cardData[this.currentContext][category] || 
+                                       this.cardData[this.currentContext].all.filter(card => card.category === category);
+                }
+                
+                this.currentCardIndex = 0;
+                this.updateCard();
+                this.updateIndicators();
+                
+                // Update active button
+                document.querySelectorAll('.category-btn').forEach(btn => btn.classList.remove('active'));
+                event.target.classList.add('active');
+            },
+
+            // Update card display
+            updateCard() {
+                if (this.currentCards.length === 0) return;
+                
+                const card = this.currentCards[this.currentCardIndex];
+                document.getElementById('messageText').textContent = card.text;
+                document.getElementById('cardCounter').textContent = `Card ${this.currentCardIndex + 1} of ${this.currentCards.length}`;
+            },
+
+            // Update dot indicators
+            updateIndicators() {
+                const indicator = document.getElementById('cardIndicator');
+                indicator.innerHTML = '';
+                
+                const maxDots = Math.min(this.currentCards.length, 7);
+                for (let i = 0; i < maxDots; i++) {
+                    const dot = document.createElement('div');
+                    dot.className = 'dot';
+                    if (i === Math.min(this.currentCardIndex, maxDots - 1)) {
+                        dot.classList.add('active');
+                    }
+                    indicator.appendChild(dot);
+                }
+            },
+
+            // Navigate cards
+            nextCard() {
+                if (this.currentCardIndex < this.currentCards.length - 1) {
+                    this.currentCardIndex++;
+                    this.updateCard();
+                    this.updateIndicators();
+                }
+            },
+
+            prevCard() {
+                if (this.currentCardIndex > 0) {
+                    this.currentCardIndex--;
+                    this.updateCard();
+                    this.updateIndicators();
+                }
+            },
+
+            // Setup touch handlers
+            setupTouchHandlers() {
+                const cardStack = document.getElementById('cardStack');
+                
+                cardStack.addEventListener('touchstart', (e) => {
+                    this.touchStartX = e.changedTouches[0].screenX;
+                    this.touchStartY = e.changedTouches[0].screenY;
+                    this.isSwiping = false;
+                }, { passive: true });
+
+                cardStack.addEventListener('touchmove', (e) => {
+                    this.isSwiping = true;
+                }, { passive: true });
+
+                cardStack.addEventListener('touchend', (e) => {
+                    if (!this.isSwiping) return;
+                    this.touchEndX = e.changedTouches[0].screenX;
+                    this.touchEndY = e.changedTouches[0].screenY;
+                    this.handleSwipe();
+                }, { passive: true });
+            },
+
+            // Handle swipe gesture
+            handleSwipe() {
+                const swipeThreshold = 50;
+                const diffX = this.touchStartX - this.touchEndX;
+                const diffY = Math.abs(this.touchStartY - this.touchEndY);
+                
+                // Only horizontal swipes (not vertical scrolling)
+                if (Math.abs(diffX) > swipeThreshold && diffY < 100) {
+                    if (diffX > 0) {
+                        this.nextCard();
+                    } else {
+                        this.prevCard();
+                    }
+                }
+            },
+
+            // Speak message
+            speakMessage() {
+                const text = document.getElementById('messageText').textContent;
+                
+                const toast = document.getElementById('toast');
+                toast.textContent = '🔊 Speaking...';
+                toast.classList.add('show');
+                
+                if ('speechSynthesis' in window) {
+                    const utterance = new SpeechSynthesisUtterance(text);
+                    utterance.rate = 0.9;
+                    utterance.pitch = 1;
+                    utterance.volume = 1;
+                    
+                    utterance.onend = () => {
+                        toast.classList.remove('show');
+                    };
+                    
+                    window.speechSynthesis.speak(utterance);
+                } else {
+                    toast.textContent = '✓ Message: ' + text;
+                    setTimeout(() => toast.classList.remove('show'), 2000);
+                }
+            },
+
+            // Screen navigation
+            showScreen(screenId) {
+                document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+                document.getElementById(screenId).classList.add('active');
+            },
+
+            showHome() {
+                this.showScreen('homeScreen');
+                document.getElementById('contextBadge').textContent = 'Choose Activity';
+            }
+        };
+
+        // Initialize app when page loads
+        window.onload = () => {
+            app.init();
+        };
+    </script>
+</body>
+</html>
